@@ -378,10 +378,17 @@ export const createRenderers = (pi: ExtensionAPI): Renderers => {
             return groupCard(theme, context.outputPad, jobs, action);
           }
 
-          let header =
-            name === 'bg_run'
-              ? title(theme, `$ ${plain(String(args?.command ?? '').trim()) || '...'}`)
-              : title(theme, args?.id ? jobId(args.id) : 'BG') + detail(theme, name.slice(3));
+          let header: string;
+
+          if (name === 'bg_run') {
+            const command = plain(String(args?.command ?? '').trim());
+
+            header = command
+              ? title(theme, `$ ${command}`)
+              : `${title(theme, '$')} ${theme.fg('dim', '…')}`;
+          } else {
+            header = title(theme, args?.id ? jobId(args.id) : 'BG') + detail(theme, name.slice(3));
+          }
 
           if (context.expanded) {
             for (const [key, value] of Object.entries(args ?? {})) {

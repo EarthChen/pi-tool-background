@@ -80,7 +80,11 @@ test('shows a placeholder for an incomplete streaming call', t => {
     message: {role: 'assistant', content: [{type: 'toolCall', name: 'bg_run', id: 'a'}]},
   });
 
-  assert.match(text(tool.renderCall?.({}, theme, ctx)), /\.\.\./u);
+  t.mock.method(theme, 'fg', (color: string, value: string) =>
+    color === 'dim' ? `[${value}]` : value,
+  );
+
+  assert.equal(text(tool.renderCall?.({}, theme, ctx)), '$ […]');
 });
 
 test('groups two streaming calls under the first card', t => {
@@ -171,7 +175,7 @@ test('restores a placeholder for a call without a result', t => {
 
   render.restore([{type: 'message', message}] as SessionEntry[]);
 
-  assert.match(call(), /\.\.\./u);
+  assert.equal(call(), '$ …');
 });
 
 const completion = (

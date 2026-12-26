@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.4.9]
+
+### Changed
+
+- `bg_run` now shows a single dim ellipsis (`…`) while the command is still missing.
+
 ## [0.4.8]
 
 ### Changed
