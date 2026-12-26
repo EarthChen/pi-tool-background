@@ -74,6 +74,33 @@ test('expands, scrolls and follows output; invalidates stale hit targets and sto
   assert.equal(setWidget.mock.calls.at(-1)?.arguments[1], undefined);
 });
 
+test('truncates expanded output with a single dim ellipsis', async t => {
+  t.mock.method(theme, 'fg', (color: string, value: string) =>
+    color === 'dim' ? `\u001B[90m${value}\u001B[39m` : value,
+  );
+
+  const {run, state, procs} = await setup(t);
+  const setWidget = t.mock.fn();
+  const widget = installWidget({ui: {setWidget}} as unknown as ExtensionContext, state);
+  t.after(widget.dispose);
+
+  const view = setWidget.mock.calls[0]?.arguments[1](
+    {terminal: {rows: 12}, requestRender: t.mock.fn()},
+    theme,
+  );
+
+  const job = run();
+  const proc = procs.get(job.command);
+  assert.ok(proc);
+  proc.send(Buffer.from('long output '.repeat(8)));
+  view.render(32);
+  view.handleMouse({type: 'click', button: 'left', x: 0, y: 0});
+
+  const line = view.render(32).at(-1);
+
+  assert.ok(line.includes('\u001B[90m…\u001B[39m'), line);
+});
+
 test('collapses large groups, reports silence and handles missing log files and narrow terminals', async t => {
   const {run, state} = await setup(t);
   const setWidget = t.mock.fn();

@@ -227,6 +227,18 @@ test('expands grouped completion summaries into the full notification', t => {
   assert.match(show(data, true), /complete output/u);
 });
 
+for (const count of [1, 2]) {
+  test(`only job IDs are bold in a completion card with ${count} job(s)`, t => {
+    t.mock.method(theme, 'bold', (value: string) => `[${value}]`);
+    const show = completion(t);
+    const jobs = rows.slice(0, count);
+
+    const card = show({details: {rows: jobs}});
+
+    assert.match(card, /\[BG:0\] a very long task name/u);
+  });
+}
+
 test('labels an individual successful job as done', t => {
   const show = completion(t);
 

@@ -99,6 +99,9 @@ const jobList = (theme: Theme, jobs: Label[]): Component => {
     (item, i) => `${(ids[i] ?? '').padEnd(idWidth)} ${clean(item.name ?? '') || '…'}`,
   );
 
+  const format = (label: string): string =>
+    title(theme, label.slice(0, idWidth)) + theme.fg('toolTitle', label.slice(idWidth));
+
   const longest = Math.max(...labels.map(label => visibleWidth(label)));
   const column = Math.max(...jobs.map(item => visibleWidth(item.status ?? '')));
 
@@ -114,11 +117,11 @@ const jobList = (theme: Theme, jobs: Label[]): Component => {
         const suffix = status ? detail(theme, status) : '';
 
         if (status && visibleWidth(label) > limit) {
-          return wrapTextWithAnsi(title(theme, label) + suffix, Math.max(1, width));
+          return wrapTextWithAnsi(format(label) + suffix, Math.max(1, width));
         }
 
         const name = stripTerminalSequences(truncateToWidth(label, limit, '…', true));
-        return truncateToWidth(title(theme, name) + suffix, width);
+        return truncateToWidth(format(name) + suffix, width, theme.fg('dim', '…'));
       });
     },
   };
@@ -149,7 +152,8 @@ const reportCard = (theme: Theme, pad: number, item: Row): Box => {
   const label = item.kind === 'success' ? 'done' : statusText(status);
 
   const header =
-    title(theme, `${jobId(item.id)} ${clean(item.name)}`) +
+    title(theme, jobId(item.id)) +
+    theme.fg('toolTitle', ` ${clean(item.name)}`) +
     detail(theme, label, color) +
     (time ? detail(theme, clean(time)) : '');
 

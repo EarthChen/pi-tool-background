@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.8]
+
+### Changed
+
+- Job names now use regular text while IDs stay bold in the widget and notification cards.
+- Truncated widget lines now end with a single dim ellipsis (`…`).
+
 ## [0.4.7]
 
 ### Changed

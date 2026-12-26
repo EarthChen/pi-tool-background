@@ -2,6 +2,7 @@ import type {ExtensionContext, Theme} from '@earendil-works/pi-coding-agent';
 import {
   type Component,
   sliceByColumn,
+  truncateToWidth,
   type TuiMouseEventResult,
   visibleWidth,
 } from '@earendil-works/pi-tui';
@@ -28,19 +29,7 @@ const STOP_WIDTH = visibleWidth(STOP);
 
 type Target = {job: Job; stopX: number | undefined} | typeof LOG_ROW | null;
 
-const fitLine = (line: string, width: number, pad = false): string => {
-  if (width <= 0) {
-    return '';
-  }
-
-  // truncateToWidth resets the color before the ellipsis
-  const text =
-    visibleWidth(line) > width ? `${sliceByColumn(line, 0, width - 1, true)}…\u001B[0m` : line;
-
-  return pad ? text + ' '.repeat(width - visibleWidth(text)) : text;
-};
-
-const fitName = (name: string, width: number): string => {
+const fitName = (name: string, width: number, ellipsis: string): string => {
   if (visibleWidth(name) <= width) {
     return name;
   }
@@ -48,7 +37,7 @@ const fitName = (name: string, width: number): string => {
   const prefix = sliceByColumn(name, 0, Math.max(0, width - 1), true);
   const boundary = name[prefix.length] === ' ' ? prefix.length : prefix.lastIndexOf(' ');
   const short = boundary > 0 ? prefix.slice(0, boundary) : prefix;
-  return `${short.trimEnd().replace(/[,;:]$/u, '')}…`;
+  return short.trimEnd().replace(/[,;:]$/u, '') + ellipsis;
 };
 
 interface LogView {
@@ -171,6 +160,7 @@ export const installWidget = (
       },
       render(width): string[] {
         const jobs = [...state.jobs.values()].filter(job => isActive(job));
+        const ellipsis = theme.fg('dim', '…');
 
         if (view && !isActive(view.job)) {
           view = undefined;
@@ -200,7 +190,7 @@ export const installWidget = (
           targets.push(null);
 
           if (!expanded) {
-            return [fitLine(header, width)];
+            return [truncateToWidth(header, width, ellipsis)];
           }
 
           lines.push(header);
@@ -233,18 +223,18 @@ export const installWidget = (
           const available = titleWidth - prefixWidth - visibleWidth(time);
           const preview = text && available >= 8 ? ` · ${text}` : '';
           const reserved = Math.min(visibleWidth(preview), Math.floor(available / 2));
-          const name = fitName(job.name, available - reserved);
+          const name = fitName(job.name, available - reserved, ellipsis);
 
           const line =
             prefix +
-            title(theme, name) +
+            theme.fg('toolTitle', name) +
             time +
             (preview ? theme.fg(warning ? 'warning' : 'dim', preview) : '');
 
           lines.push(
             stopX === undefined
               ? line
-              : `${fitLine(line, titleWidth, true)} ${theme.fg('error', STOP)}`,
+              : `${truncateToWidth(line, titleWidth, ellipsis, true)} ${theme.fg('error', STOP)}`,
           );
 
           targets.push({job, stopX});
@@ -257,7 +247,7 @@ export const installWidget = (
           }
         }
 
-        return lines.map(line => fitLine(line, width));
+        return lines.map(line => truncateToWidth(line, width, ellipsis));
       },
     };
   });
