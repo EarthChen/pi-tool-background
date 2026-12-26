@@ -31,14 +31,23 @@ test('hands live jobs across a reload but stops them on regular shutdown', async
 
   emit('session_start', 'reload');
   emit('session_shutdown', 'reload');
+
   emit('session_start', 'reload');
+
   assert.equal(parent.controller.signal.aborted, false);
+
   const status = registerTool.mock.calls[1]?.arguments[0];
+
   const list = await status.execute('', {});
+
   assert.equal(list.details.brief, '1 running · 1 waiting · 2 total');
+
   emit('session_shutdown', 'quit');
+
   assert.ok(parent.controller.signal.aborted);
+
   await parent.done;
+
   assert.equal(parent.status, 'stopped');
   assert.equal(child.status, 'stopped');
   assert.equal(procs.has(child.command), false);
@@ -74,16 +83,22 @@ test('reattaches on reload, lists queued and running jobs and stops jobs idempot
   const kill = registerTool.mock.calls[2]?.arguments[0];
   emit('session_shutdown');
   emit('session_start');
+
   const empty = await status.execute('', {});
+
   assert.match(empty.content[0].text, /No background/u);
+
   emit('session_shutdown');
   const job = run({command: `echo ${'x'.repeat(60_000)}`});
   procs.get(job.command)?.send(Buffer.from('hello\n'));
   run({depends_on: ['1']});
   endSession(state, true);
   ctx.mode = 'tui';
+
   emit('session_start');
+
   assert.equal(ctx.ui.setWidget.mock.calls[0]?.arguments[0], 'background-jobs');
+
   emit('agent_start');
   emit('session_tree');
 

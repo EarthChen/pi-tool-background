@@ -17,16 +17,27 @@ test('expands, scrolls and follows output; invalidates stale hit targets and sto
     view.handleMouse({x, y, type: 'click', button: 'left', clickCount});
 
   const render = (): string => view.render(60).join('\n');
+
   assert.equal(render(), '');
+
   const job = run({name: 'one long label, '.repeat(5)});
+
   widget.redraw();
+
   assert.match(render(), /BG:1/u);
+
   click(0, 0);
+
   assert.match(render(), /no output yet/u);
+
   const proc = procs.get(job.command);
+
   assert.ok(proc);
+
   proc.send(Buffer.from(Array.from({length: 20}, (_, i) => `line ${i}`).join('\n')));
+
   job.lastOutput++;
+
   assert.match(render(), /line 19/u);
   assert.equal(click(0, 1), undefined);
 
@@ -36,19 +47,30 @@ test('expands, scrolls and follows output; invalidates stale hit targets and sto
   }
 
   click(59, 0, 2);
+
   assert.ok(!job.controller.signal.aborted);
   assert.match(render(), /line 19/u);
+
   proc.send(Buffer.from('\nlatest\n'));
+
   assert.match(render(), /latest/u);
+
   click(0, 0);
   render();
+
   view.invalidate();
+
   assert.equal(click(59, 0), undefined);
+
   render();
   click(59, 0);
+
   await job.done;
+
   assert.equal(render(), '');
+
   widget.dispose();
+
   assert.equal(setWidget.mock.calls.at(-1)?.arguments[1], undefined);
 });
 
@@ -65,12 +87,17 @@ test('collapses large groups, reports silence and handles missing log files and 
   const first = run();
   run();
   run();
+
   run();
+
   assert.doesNotMatch(view.render(80)[0], /waiting|silent/u);
+
   first.lastOutput = Date.now() - 700_000;
   first.log.path += '-missing';
   const second = run({depends_on: ['1']});
+
   second.log.error = new Error('failed');
+
   assert.equal(view.render(0)[0], '');
   assert.match(view.render(80)[0], /1 silent/u);
 
@@ -80,9 +107,11 @@ test('collapses large groups, reports silence and handles missing log files and 
   }
 
   const text = view.render(80).join('\n');
+
   assert.match(text, /ENOENT/u);
   assert.match(text, /log incomplete/u);
   assert.match(text, /waiting/u);
+
   view.render(12);
   widget.dispose();
 });
