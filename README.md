@@ -26,6 +26,12 @@ pi install npm:@k03mad/pi-tool-background
 - Pi gets notified when a job finishes, goes quiet or prints a line it’s waiting for, such as a server’s startup message.
 - Jobs keep running through `/reload` and stop when you switch sessions or quit Pi.
 
+## Move a running command to the background
+
+Start Pi with `PI_BG_SHORTCUT=ctrl+b pi` to enable Ctrl+B in the TUI. Choose another `ctrl+letter` to avoid a keybinding conflict (Ctrl+B normally moves the cursor left). Leave the variable unset to disable the shortcut.
+
+Press it while Pi runs a single built-in `bash` tool call. The same process keeps its timeout. Pi receives a job ID and a log starting at the shortcut; use `bg_status` or `bg_kill` as usual. This doesn’t apply to `!` commands, nested tool calls or third-party Bash backends.
+
 ## Acknowledgments
 
 Inspired by [@Pringled](https://github.com/Pringled)’s [pi-background](https://github.com/Pringled/pi-extensions/tree/main/packages/pi-background).

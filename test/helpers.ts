@@ -39,6 +39,7 @@ export const setup = async (
 }> => {
   const root = await mkdtemp(path.join(tmpdir(), 'jobs-'));
   t.mock.property(process, 'env', {...process.env, PI_SESSION_TEMP: root});
+  delete process.env['PI_BG_SHORTCUT'];
   const state = startSession(root);
 
   const procs = new Map<string, ProcessStub>();
