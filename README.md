@@ -32,11 +32,14 @@ To enable Ctrl+B in the TUI, create `~/.pi/agent/pi-tool-background.json` (or us
 
 ```json
 {
-  "backgroundShortcut": true
+  "backgroundShortcutEnabled": true,
+  "backgroundShortcut": "ctrl+b"
 }
 ```
 
-Start Pi normally or run `/reload`. Set `backgroundShortcut` to `true` for Ctrl+B, or use a string such as `"ctrl+j"` to choose another Ctrl+letter binding. Ctrl+B normally moves the cursor left. Set the option to `false` or omit it to keep the shortcut disabled.
+Start Pi normally or run `/reload`. The shortcut is off unless `backgroundShortcutEnabled` is `true`. Set it to `false` to disable the shortcut without losing your key choice.
+
+`backgroundShortcut` defaults to `"ctrl+b"` (normally cursor-left). Choose another Ctrl+letter binding such as `"ctrl+j"` if needed.
 
 Press it while Pi runs a single built-in `bash` tool call. The same process keeps its timeout. Pi receives a job ID and a log starting at the shortcut; use `bg_status` or `bg_kill` as usual. This doesn’t apply to `!` commands, nested tool calls or third-party Bash backends.
 

@@ -35,7 +35,7 @@ interface Session {
 const session = async (
   t: TestContext,
   source = 'builtin:bash',
-  config = '{"backgroundShortcut":true}',
+  config = '{"backgroundShortcutEnabled":true}',
 ): Promise<Session> => {
   const {root} = await setup(t);
   await writeFile(`${root}/pi-tool-background.json`, config);
@@ -99,7 +99,10 @@ const session = async (
 
 for (const [config, warnings] of [
   ['{}', 0],
-  ['{"backgroundShortcut":false}', 0],
+  ['{"backgroundShortcutEnabled":false,"backgroundShortcut":"ctrl+j"}', 0],
+  ['{"backgroundShortcut":"ctrl+j"}', 0],
+  ['{"backgroundShortcutEnabled":"true"}', 1],
+  ['{"backgroundShortcut":true}', 1],
   ['{', 1],
   ['{"backgroundShortcut":42}', 1],
   ['{"backgroundShortcut":"invalid"}', 1],
@@ -113,7 +116,11 @@ for (const [config, warnings] of [
 }
 
 test('uses a custom shortcut instead of Ctrl+B', async t => {
-  const result = await session(t, 'builtin:bash', '{"backgroundShortcut":"ctrl+j"}');
+  const result = await session(
+    t,
+    'builtin:bash',
+    '{"backgroundShortcutEnabled":true,"backgroundShortcut":"ctrl+j"}',
+  );
 
   assert.equal(result.shortcut, 'ctrl+j');
 });

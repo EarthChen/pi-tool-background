@@ -16,9 +16,8 @@ import {adopt, capture, displayId, type Job, type State} from './jobs.ts';
 import {asError} from './logs.ts';
 
 const configSchema = Type.Object({
-  backgroundShortcut: Type.Optional(
-    Type.Union([Type.Boolean(), Type.String({pattern: String.raw`^ctrl\+[a-z]$`})]),
-  ),
+  backgroundShortcutEnabled: Type.Optional(Type.Boolean()),
+  backgroundShortcut: Type.Optional(Type.String({pattern: String.raw`^ctrl\+[a-z]$`})),
 });
 
 const readShortcut = (pi: ExtensionAPI): KeyId | undefined => {
@@ -31,14 +30,12 @@ const readShortcut = (pi: ExtensionAPI): KeyId | undefined => {
 
     if (!Value.Check(configSchema, config)) {
       throw new Error(
-        'Expected backgroundShortcut to be true, false or a shortcut such as "ctrl+b".',
+        'Expected a boolean backgroundShortcutEnabled and a backgroundShortcut such as "ctrl+b".',
       );
     }
 
-    const shortcut = config.backgroundShortcut;
-
-    if (shortcut) {
-      key = shortcut === true ? 'ctrl+b' : (shortcut as KeyId);
+    if (config.backgroundShortcutEnabled) {
+      key = (config.backgroundShortcut ?? 'ctrl+b') as KeyId;
     }
   } catch (err) {
     if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
