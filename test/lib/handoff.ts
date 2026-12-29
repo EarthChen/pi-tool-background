@@ -28,12 +28,17 @@ interface Session {
   tool: (name: string) => Tool;
   move: () => void;
   finished: Promise<string>;
-  shortcut: string;
+  shortcut: string | undefined;
+  warnings: number;
 }
 
-const session = async (t: TestContext, source = 'builtin:bash'): Promise<Session> => {
+const session = async (
+  t: TestContext,
+  source = 'builtin:bash',
+  config = '{"backgroundShortcut":true}',
+): Promise<Session> => {
   const {root} = await setup(t);
-  process.env['PI_BG_SHORTCUT'] = 'ctrl+b';
+  await writeFile(`${root}/pi-tool-background.json`, config);
   const path = source === 'custom' ? 'builtin:bash' : source;
   const on = t.mock.fn();
   const registerShortcut = t.mock.fn();
@@ -88,8 +93,30 @@ const session = async (t: TestContext, source = 'builtin:bash'): Promise<Session
     move,
     finished: finished.promise,
     shortcut: registerShortcut.mock.calls[0]?.arguments[0],
+    warnings: ctx.ui.notify.mock.callCount(),
   };
 };
+
+for (const [config, warnings] of [
+  ['{}', 0],
+  ['{"backgroundShortcut":false}', 0],
+  ['{', 1],
+  ['{"backgroundShortcut":42}', 1],
+  ['{"backgroundShortcut":"invalid"}', 1],
+] as const) {
+  test(`leaves the shortcut disabled for ${config}`, async t => {
+    const result = await session(t, 'builtin:bash', config);
+
+    assert.equal(result.shortcut, undefined);
+    assert.equal(result.warnings, warnings);
+  });
+}
+
+test('uses a custom shortcut instead of Ctrl+B', async t => {
+  const result = await session(t, 'builtin:bash', '{"backgroundShortcut":"ctrl+j"}');
+
+  assert.equal(result.shortcut, 'ctrl+j');
+});
 
 test(
   'hands off the same shell and reports its subsequent output and exit code',

@@ -28,7 +28,15 @@ pi install npm:@k03mad/pi-tool-background
 
 ## Move a running command to the background
 
-Start Pi with `PI_BG_SHORTCUT=ctrl+b pi` to enable Ctrl+B in the TUI. Choose another `ctrl+letter` to avoid a keybinding conflict (Ctrl+B normally moves the cursor left). Leave the variable unset to disable the shortcut.
+To enable Ctrl+B in the TUI, create `~/.pi/agent/pi-tool-background.json` (or use your custom Pi agent directory):
+
+```json
+{
+  "backgroundShortcut": true
+}
+```
+
+Start Pi normally or run `/reload`. Set `backgroundShortcut` to `true` for Ctrl+B, or use a string such as `"ctrl+j"` to choose another Ctrl+letter binding. Ctrl+B normally moves the cursor left. Set the option to `false` or omit it to keep the shortcut disabled.
 
 Press it while Pi runs a single built-in `bash` tool call. The same process keeps its timeout. Pi receives a job ID and a log starting at the shortcut; use `bg_status` or `bg_kill` as usual. This doesn’t apply to `!` commands, nested tool calls or third-party Bash backends.
 

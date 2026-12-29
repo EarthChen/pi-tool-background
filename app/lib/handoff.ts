@@ -1,24 +1,70 @@
+import {readFileSync} from 'node:fs';
+import path from 'node:path';
+
 import {
   createBashToolDefinition,
   createLocalBashOperations,
+  getAgentDir,
   type BashToolDetails,
   type ExtensionAPI,
 } from '@earendil-works/pi-coding-agent';
 import type {KeyId} from '@earendil-works/pi-tui';
+import {Type} from 'typebox';
+import {Value} from 'typebox/value';
 
 import {adopt, capture, displayId, type Job, type State} from './jobs.ts';
 import {asError} from './logs.ts';
 
-export const installHandoff = (pi: ExtensionAPI, current: () => State): void => {
-  const key = process.env['PI_BG_SHORTCUT'];
+const configSchema = Type.Object({
+  backgroundShortcut: Type.Optional(
+    Type.Union([Type.Boolean(), Type.String({pattern: String.raw`^ctrl\+[a-z]$`})]),
+  ),
+});
 
-  if (!key || !/^ctrl\+[a-z]$/u.test(key)) {
+const readShortcut = (pi: ExtensionAPI): KeyId | undefined => {
+  const file = path.join(getAgentDir(), 'pi-tool-background.json');
+  let key: KeyId | undefined;
+
+  try {
+    // oxlint-disable-next-line node/no-sync -- Register shortcuts during extension loading.
+    const config: unknown = JSON.parse(readFileSync(file, 'utf8'));
+
+    if (!Value.Check(configSchema, config)) {
+      throw new Error(
+        'Expected backgroundShortcut to be true, false or a shortcut such as "ctrl+b".',
+      );
+    }
+
+    const shortcut = config.backgroundShortcut;
+
+    if (shortcut) {
+      key = shortcut === true ? 'ctrl+b' : (shortcut as KeyId);
+    }
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code === 'ENOENT') {
+      return;
+    }
+
+    const reason = err instanceof SyntaxError ? 'Invalid JSON' : asError(err).message;
+
+    pi.on('session_start', (_, ctx) => {
+      ctx.ui.notify(`Cannot load ${file}: ${reason}`, 'warning');
+    });
+  }
+
+  return key;
+};
+
+export const installHandoff = (pi: ExtensionAPI, current: () => State): void => {
+  const key = readShortcut(pi);
+
+  if (!key) {
     return;
   }
 
   const pending = new Set<() => void>();
 
-  pi.registerShortcut(key as KeyId, {
+  pi.registerShortcut(key, {
     description: 'Move the running bash command to the background',
     handler(ctx) {
       const [move] = pending;
